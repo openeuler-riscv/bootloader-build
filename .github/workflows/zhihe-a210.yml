@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/zhihe-a210.yml'
-      - 'zhihe-a210/**'
+      - 'zhihe/a210/**'
 
 jobs:
   build:
@@ -32,8 +32,8 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: openeuler-riscv/u-boot.git
-          # zhihe-a210-vendor-2024.10 @ 2026810
-          ref: 0d2b9acde3cb4162cb40dc5ccbcad75c36a56a03
+          # zhihe-a210-vendor-2024.10 @ 20261208
+          ref: 8369042b132ce732ca913f1683dad9c96ba20546
           fetch-depth: 1
           path: u-boot
       - name: Checkout OpenSBI Source
@@ -58,7 +58,7 @@ jobs:
         run: |
           mkdir -p build/u-boot
           make -C u-boot/ O="$(pwd)/build/u-boot" -j $(nproc) CROSS_COMPILE=riscv64-linux-gnu- ${{ matrix.defconfig }}
-          make -C u-boot/ O="$(pwd)/build/u-boot" -j $(nproc) CROSS_COMPILE=riscv64-linux-gnu- OPENSBI="$(pwd)/build/opensbi/platform/generic/firmware/fw_dynamic.bin" BINMAN_INDIRS="$(pwd)/u-boot-build/zhihe-a210/blobs"
+          make -C u-boot/ O="$(pwd)/build/u-boot" -j $(nproc) CROSS_COMPILE=riscv64-linux-gnu- OPENSBI="$(pwd)/build/opensbi/platform/generic/firmware/fw_dynamic.bin" BINMAN_INDIRS="$(pwd)/u-boot-build/zhihe/a210/blobs"
       - name: Collect Results
         run: |
           STAGING_DIR="$(pwd)/staging"
@@ -66,7 +66,7 @@ jobs:
           mkdir -p "${STAGING_DIR}"
           mkdir -p "${DIST_DIR}"
           cp "$(pwd)/build/u-boot/binman-emmc_boot-loader.img" "${STAGING_DIR}"
-          cp "$(pwd)/u-boot-build/zhihe-a210/blobs/bootzero-rvbl.bin" "${STAGING_DIR}"
+          cp "$(pwd)/u-boot-build/zhihe/a210/blobs/bootzero-rvbl.bin" "${STAGING_DIR}"
           cp "$(pwd)/build/u-boot/binman-spl-with-fit-rvbl.bin" "${STAGING_DIR}"
           cd "${STAGING_DIR}"; zip -r "${DIST_DIR}/bl-zhihe-a210.zip" .; cd ..
       - name: Upload Artifacts

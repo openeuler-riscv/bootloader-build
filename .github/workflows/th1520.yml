@@ -4,7 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/th1520.yml'
-      - 'th1520/**'
+      - 'zhihe/a200/**'
 
 permissions:
   contents: read
@@ -71,7 +71,7 @@ jobs:
           make -C u-boot O="$PWD/build/u-boot" \
             -j"$(nproc)" CROSS_COMPILE="${{ steps.setup-gcc-toolchain.outputs.full-prefix }}" \
             OPENSBI="$PWD/build/opensbi/platform/generic/firmware/fw_dynamic.bin" \
-            BINMAN_INDIRS="$PWD/ctx/th1520/blobs" all
+            BINMAN_INDIRS="$PWD/ctx/zhihe/a200/blobs" all
       - name: Package Firmware
         env:
           BOARD: ${{ matrix.board }}
