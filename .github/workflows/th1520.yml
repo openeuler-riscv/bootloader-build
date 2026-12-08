@@ -1,0 +1,100 @@
+name: T-Head TH1520
+
+on:
+  push:
+    paths:
+      - '.github/workflows/th1520.yml'
+      - 'th1520/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.board }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - board: lpi-4a-8g
+            defconfig: a200_lpi4a_oerv_defconfig
+            loader: binman-emmc_boot-loader.img
+          - board: beaglev-ahead-4g
+            defconfig: a200_beaglev_ahead_oerv_defconfig
+            loader: binman-emmc_boot-loader.img
+          - board: milkv-meles-4g
+            defconfig: a200_meles_4g_oerv_defconfig
+            loader: binman-spi-nor-loader.img
+          - board: milkv-meles-8g
+            defconfig: a200_meles_8g_oerv_defconfig
+            loader: binman-spi-nor-loader.img
+          - board: milkv-meles-16g
+            defconfig: a200_meles_16g_oerv_defconfig
+            loader: binman-spi-nor-loader.img
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: ctx
+      - name: Setup Toolchains
+        id: setup-gcc-toolchain
+        uses: ./ctx/.github/actions/gcc-riscv64-unknown-linux-gnu
+      - name: Checkout U-Boot Source
+        uses: actions/checkout@v6
+        with:
+          repository: openeuler-riscv/u-boot
+          # zhihe-a210-vendor-2024.10 as of 20261208
+          ref: 8369042b132ce732ca913f1683dad9c96ba20546
+          path: u-boot
+      - name: Checkout OpenSBI Source
+        uses: actions/checkout@v6
+        with:
+          repository: openeuler-riscv/opensbi-zhihe-a210
+          # Zhihe v2.8.0
+          ref: ebc44c77997c42485931e6e857a4f5a43aca1b14
+          path: opensbi
+      - name: Fix OpenSBI C23 compatibility
+        run: |
+          echo 'CFLAGS += -std=gnu11' >> opensbi/Makefile
+      - name: Build OpenSBI
+        run: |
+          mkdir -p build/opensbi
+          make -C opensbi O="$PWD/build/opensbi" \
+            -j"$(nproc)" CROSS_COMPILE="${{ steps.setup-gcc-toolchain.outputs.full-prefix }}" PLATFORM=generic \
+            PLATFORM_RISCV_ISA=rv64imafdc_zicsr_zifencei FW_TEXT_START=0x0 BUILD_INFO=y
+      - name: Build U-Boot
+        env:
+          DEFCONFIG: ${{ matrix.defconfig }}
+        run: |
+          mkdir -p build/u-boot
+          make -C u-boot O="$PWD/build/u-boot" CROSS_COMPILE="${{ steps.setup-gcc-toolchain.outputs.full-prefix }}" \
+            "$DEFCONFIG"
+          make -C u-boot O="$PWD/build/u-boot" \
+            -j"$(nproc)" CROSS_COMPILE="${{ steps.setup-gcc-toolchain.outputs.full-prefix }}" \
+            OPENSBI="$PWD/build/opensbi/platform/generic/firmware/fw_dynamic.bin" \
+            BINMAN_INDIRS="$PWD/ctx/th1520/blobs" all
+      - name: Package Firmware
+        env:
+          BOARD: ${{ matrix.board }}
+          LOADER: ${{ matrix.loader }}
+        run: |
+          mkdir -p dist
+          zip -q -j -MM - build/u-boot/binman-spl-with-fit-rvbl.bin \
+            "build/u-boot/$LOADER" > "dist/bl-$BOARD.zip"
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: th1520-${{ matrix.board }}
+          path: dist/bl-${{ matrix.board }}.zip
+          if-no-files-found: error
+
+  release:
+    name: Release Firmware for TH1520
+    needs: build
+    uses: ./.github/workflows/artifact-release.yml
+    permissions:
+      contents: write
+    with:
+      tag_name: release-th1520
+      release_name: Boot Firmware for T-Head TH1520
+      run_id: ${{ github.run_id }}
+      artifact_pattern: 'th1520-*'
