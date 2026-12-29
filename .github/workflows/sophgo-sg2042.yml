@@ -24,9 +24,9 @@ jobs:
     uses: ./.github/workflows/.sophgo-sg204x.opensbi-build.yml
     with:
       target_name: sophgo-sg2042
-      opensbi_repo: sophgo/opensbi
-      # Branch sg2042-dev as of 20260508
-      opensbi_ref: 7b9d863de59a1ec4923396ff8e814c87b987287e
+      opensbi_repo: openeuler-riscv/opensbi-sophgo-sg2042
+      # Branch sg2042-linux-6.6 as of 20261229
+      opensbi_ref: a7f393fb7aa0095c832b14e60f4399805411f536
 
   build-u-root:
     name: Build u-root
